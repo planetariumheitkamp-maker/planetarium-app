@@ -5,7 +5,7 @@
 - Staff users, events, private requests, hours, settings, and Manual topics
 - Forgot Password emails
 - Public seat reservations and ticket-wallet emails
-- Private-group booking requests
+- Private-group booking requests and staff notification emails
 - Serialized writes to prevent simultaneous public bookings from overwriting each other
 - Stable `yyyy-MM-dd` dates and `HH:mm` times even when Google Sheets converts cells to dates
 
@@ -20,6 +20,12 @@
 7. Approve any Google authorization prompt for Sheets, email, and web-app access.
 
 > Editing and saving the script is not enough: the apps use the deployed version. Always create and deploy a new version.
+
+## Request notification recipient
+
+In the `Settings` sheet, set the key `notificationEmail` to the address that should receive new private-request alerts. Separate multiple addresses with commas. If this setting is empty, the backend notifies the Google account running the deployed web app.
+
+The backend returns `notificationSent: true` after a successful notification. A notification failure does not delete or reject the saved request.
 
 ## Verify after deployment
 

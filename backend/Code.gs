@@ -16,7 +16,7 @@
  * INCLUDED ACTIONS
  *   • forgotPassword — emails a staff member their password.
  *   • reserve_seats — safely reserves public tickets and emails the QR wallet.
- *   • submitBooking — adds a pending private-group request.
+ *   • submitBooking — adds a pending request and emails the staff reviewer.
  *   • Manual sheet — stores the searchable Planetarium Manual topics.
  * ============================================================================
  */
@@ -172,7 +172,7 @@ function handleSubmitBooking_(payload) {
     }
   }
 
-  requests.push({
+  var request = {
     id: id,
     group: String(payload.group).trim(),
     contact: String(payload.contact).trim(),
@@ -186,9 +186,69 @@ function handleSubmitBooking_(payload) {
     scanned: 0,
     archived: false,
     assignments: []
-  });
+  };
+  requests.push(request);
   writeRows_(sheet, requests);
-  return { success: true, action: 'submitBooking', requestId: id };
+
+  var notificationSent = false;
+  try {
+    notificationSent = sendBookingNotification_(request);
+  } catch (err) {
+    // Keep the confirmed request even if notification delivery is unavailable.
+    notificationSent = false;
+  }
+  return {
+    success: true,
+    action: 'submitBooking',
+    requestId: id,
+    notificationSent: notificationSent
+  };
+}
+
+function sendBookingNotification_(request) {
+  var recipients = getBookingNotificationRecipients_();
+  if (!recipients.length) return false;
+
+  MailApp.sendEmail(
+    recipients.join(','),
+    'New Planetarium Show Request — ' + request.group,
+    'A new private show request is waiting for staff review.\n\n' +
+    'Group: ' + request.group + '\n' +
+    'Contact: ' + request.contact + '\n' +
+    'Email: ' + request.email + '\n' +
+    'Requested date: ' + request.date + '\n' +
+    'Requested time: ' + request.time + '\n' +
+    'Group size: ' + request.size + '\n' +
+    'Topics: ' + request.topics + '\n\n' +
+    'Open the Planetarium staff app to review this pending request.'
+  );
+  return true;
+}
+
+function getBookingNotificationRecipients_() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var settingsSheet = ss.getSheetByName('Settings');
+  var configured = '';
+  if (settingsSheet) {
+    var settings = readKeyValue_(settingsSheet);
+    configured = String(settings.notificationEmail || settings.bookingNotificationEmail || '');
+  }
+
+  // Fall back to the Google account running the deployed web app.
+  if (!configured) {
+    try { configured = Session.getEffectiveUser().getEmail(); } catch (err) {}
+  }
+
+  var seen = {};
+  return configured.split(/[;,]/).map(function (email) {
+    return email.trim();
+  }).filter(function (email) {
+    if (!email || email.indexOf('@') === -1) return false;
+    var key = email.toLowerCase();
+    if (seen[key]) return false;
+    seen[key] = true;
+    return true;
+  });
 }
 
 function jsonResponse_(obj) {
