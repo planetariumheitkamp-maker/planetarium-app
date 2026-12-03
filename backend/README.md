@@ -5,7 +5,7 @@
 - Staff users, events, private requests, hours, settings, and Manual topics
 - Forgot Password emails
 - Public seat reservations and ticket-wallet emails
-- Private-group booking requests and staff notification emails
+- Private-group booking requests, staff alerts, and requester confirmation emails
 - Serialized writes to prevent simultaneous public bookings from overwriting each other
 - Stable `yyyy-MM-dd` dates and `HH:mm` times even when Google Sheets converts cells to dates
 
@@ -25,7 +25,7 @@
 
 In the `Settings` sheet, set the key `notificationEmail` to the address that should receive new private-request alerts. Separate multiple addresses with commas. If this setting is empty, the backend notifies the Google account running the deployed web app.
 
-The backend returns `notificationSent: true` after a successful notification. A notification failure does not delete or reject the saved request.
+The backend returns `notificationSent: true` after a successful staff alert and `confirmationSent: true` after emailing the requester. Either email can fail without deleting or rejecting the saved request. Confirmation emails use `planetariumheitkamp@gmail.com` as the reply-to address.
 
 ## Verify after deployment
 

@@ -16,7 +16,7 @@
  * INCLUDED ACTIONS
  *   • forgotPassword — emails a staff member their password.
  *   • reserve_seats — safely reserves public tickets and emails the QR wallet.
- *   • submitBooking — adds a pending request and emails the staff reviewer.
+ *   • submitBooking — adds a request and emails staff and the requester.
  *   • Manual sheet — stores the searchable Planetarium Manual topics.
  * ============================================================================
  */
@@ -197,11 +197,20 @@ function handleSubmitBooking_(payload) {
     // Keep the confirmed request even if notification delivery is unavailable.
     notificationSent = false;
   }
+
+  var confirmationSent = false;
+  try {
+    confirmationSent = sendBookingConfirmation_(request);
+  } catch (err) {
+    // The requester can still be contacted manually if confirmation fails.
+    confirmationSent = false;
+  }
   return {
     success: true,
     action: 'submitBooking',
     requestId: id,
-    notificationSent: notificationSent
+    notificationSent: notificationSent,
+    confirmationSent: confirmationSent
   };
 }
 
@@ -221,6 +230,30 @@ function sendBookingNotification_(request) {
     'Group size: ' + request.size + '\n' +
     'Topics: ' + request.topics + '\n\n' +
     'Open the Planetarium staff app to review this pending request.'
+  );
+  return true;
+}
+
+function sendBookingConfirmation_(request) {
+  if (!request.email || request.email.indexOf('@') === -1) return false;
+
+  MailApp.sendEmail(
+    request.email,
+    'We received your Planetarium show request',
+    'Hi ' + request.contact + ',\n\n' +
+    'Thank you! We received your private show request for ' + request.group + '.\n\n' +
+    'Requested date: ' + request.date + '\n' +
+    'Requested time: ' + request.time + '\n' +
+    'Estimated group size: ' + request.size + '\n' +
+    'Topics: ' + request.topics + '\n\n' +
+    'Status: Pending staff review. This is not a confirmed reservation yet.\n' +
+    'Planetarium staff will contact you after reviewing the request and availability.\n\n' +
+    'If you have questions, reply to this email or contact planetariumheitkamp@gmail.com.\n\n' +
+    '— Loras College Heitkamp Planetarium',
+    {
+      replyTo: 'planetariumheitkamp@gmail.com',
+      name: 'Loras College Heitkamp Planetarium'
+    }
   );
   return true;
 }

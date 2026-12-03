@@ -64,7 +64,7 @@ const context = vm.createContext({
     })
   },
   MailApp: {
-    sendEmail: (to, subject, body) => { emails.push({ to, subject, body }); }
+    sendEmail: (to, subject, body, options) => { emails.push({ to, subject, body, options }); }
   },
   Utilities: {
     formatDate: (date, timezone, format) => {
@@ -99,18 +99,24 @@ let result = post(requestPayload);
 assert.equal(result.success, true);
 assert.equal(result.action, 'submitBooking');
 assert.equal(result.notificationSent, true);
+assert.equal(result.confirmationSent, true);
 assert.equal(get().requests.length, 1);
 assert.equal(get().requests[0].status, 'pending');
 assert.equal(get().requests[0].email, 'group@example.edu');
-assert.equal(emails.length, 1);
+assert.equal(emails.length, 2);
 assert.equal(emails[0].to, 'admin@example.edu');
 assert.match(emails[0].subject, /Test Group/);
 assert.match(emails[0].body, /Requested time: 10:00/);
+assert.equal(emails[1].to, 'group@example.edu');
+assert.match(emails[1].subject, /received your Planetarium show request/);
+assert.match(emails[1].body, /Pending staff review/);
+assert.match(emails[1].body, /Requested time: 10:00/);
+assert.equal(emails[1].options.replyTo, 'planetariumheitkamp@gmail.com');
 
 result = post(requestPayload);
 assert.equal(result.duplicate, true);
 assert.equal(get().requests.length, 1);
-assert.equal(emails.length, 1);
+assert.equal(emails.length, 2);
 
 result = post({
   action: 'reserve_seats',
@@ -130,15 +136,15 @@ assert.equal(result.action, 'reserve_seats');
 assert.equal(result.reserved, 7);
 assert.equal(result.emailSent, true);
 assert.equal(get().events[0].reserved, 7);
-assert.equal(emails.length, 2);
-assert.equal(emails[1].to, 'guest@example.edu');
-assert.match(emails[1].body, /ticket=E1&count=2/);
+assert.equal(emails.length, 3);
+assert.equal(emails[2].to, 'guest@example.edu');
+assert.match(emails[2].body, /ticket=E1&count=2/);
 
 result = post({ action: 'reserve_seats', eventId: 'E1', count: 100 });
 assert.equal(result.success, false);
 assert.match(result.message, /seat/);
 assert.equal(get().events[0].reserved, 7);
-assert.equal(emails.length, 2);
+assert.equal(emails.length, 3);
 
 result = post({ action: 'submitBooking', group: 'Incomplete' });
 assert.equal(result.success, false);
@@ -156,8 +162,8 @@ assert.equal(get().events[0].time, '19:00');
 
 result = post({ action: 'forgotPassword', email: 'staff@example.edu' });
 assert.equal(result.success, true);
-assert.equal(emails.length, 3);
-assert.match(emails[2].body, /not-a-real-password/);
+assert.equal(emails.length, 4);
+assert.match(emails[3].body, /not-a-real-password/);
 
 assert.equal(lockAcquisitions, lockReleases);
 console.log('BACKEND_TESTS_OK', {

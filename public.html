@@ -244,7 +244,8 @@ Or if there is no preference put N/A"></textarea></div>
             <h2 style="font-size:24px; margin-bottom:14px;">Request Sent!</h2>
             <p style="color:#a996cc; line-height:1.6; margin-bottom:26px; font-size:14px;">
                 Your request has been sent to the Planetarium staff for review.<br>
-                We'll contact you shortly at <strong id="confirmEmail" style="color:#D1B888;"></strong>.
+                We'll contact you shortly at <strong id="confirmEmail" style="color:#D1B888;"></strong>.<br>
+                <span id="confirmationStatus"></span>
             </p>
             <button class="btn btn-outline" onclick="goFront()">Back to Start</button>
         </div>
@@ -839,6 +840,9 @@ async function submitGroupRequest() {
 
         document.getElementById('step2').classList.remove('active');
         document.getElementById('confirmEmail').textContent = email;
+        document.getElementById('confirmationStatus').textContent = result.confirmationSent === true
+            ? 'A confirmation email is on its way to you. Please check your spam folder if it does not arrive.'
+            : 'Your request is saved, but the confirmation email could not be sent. Staff will still review it.';
         document.getElementById('step3').classList.add('active');
         window.scrollTo(0, 0);
 
